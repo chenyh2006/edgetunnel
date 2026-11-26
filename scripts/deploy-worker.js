@@ -30,7 +30,7 @@ const metadata = {
   main_module: '_worker.js',
   compatibility_date: '2025-11-04',
   bindings: [
-    { type: 'plain_text', name: 'ADMIN', text: ADMIN },
+    { type: 'secret_text', name: 'ADMIN', text: ADMIN },
     { type: 'plain_text', name: 'UUID', text: UUID },
     { type: 'kv_namespace', name: 'KV', namespace_id: CF_KV_NAMESPACE_ID },
   ],
