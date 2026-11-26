@@ -1,0 +1,44 @@
+name: Deploy Worker to Cloudflare
+
+# 触发方式：
+# 1) workflow_dispatch：在 Actions 页手动部署（用于立即验证或紧急更新）
+# 2) workflow_run：Upstream Sync 同步工作流跑完后自动部署（GITHUB_TOKEN 的 push 不会递归触发 on:push，故用 workflow_run）
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Upstream Sync"]
+    types: [completed]
+    branches: [main]
+
+# 避免并发部署相互覆盖
+concurrency:
+  group: deploy-edgetunnel-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # workflow_run 仅在 Upstream Sync 成功时部署；手动 dispatch 不受此条件限制
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库最新代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 部署到 Cloudflare Workers
+        run: node scripts/deploy-worker.js
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          ADMIN: ${{ secrets.ADMIN }}
+          UUID: ${{ secrets.UUID }}
+          # 以下为非敏感标识符，直接明文配置
+          CF_ACCOUNT_ID: 15eef650d1a6613242314183db199b3e
+          WORKER_NAME: edgetunnel-worker
+          CF_KV_NAMESPACE_ID: 5a959f43901742fdbfb15ff273dae410
